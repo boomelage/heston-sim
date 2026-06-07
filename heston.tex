@@ -8,6 +8,7 @@
 \usepackage{listings}
 \usepackage{algorithm}
 \usepackage{algorithmic}
+\usepackage{float}
 
 \captionsetup[listing]{position=top,skip=10pt}
 
@@ -111,6 +112,7 @@
 
 	Simulating \eqref{eq:log-price-update-solution} requires three components: an approximation for $I_v$, a draw for the terminal variance $v_t$, and a sample from the stochastic integral against $B_t$. Each is addressed in turn.
 	
+	\vfill
 	\section{Trapezoidal Approximation of the Integrated Variance} \label{sec:trap-approx}
 
 	The trapezoidal rule approximates the definite integral of a function over an interval by the area of the trapezoid whose parallel sides are the integrand evaluated at the two endpoints. For a generic integrand $f$ on $[0, t]$, this reads
@@ -123,7 +125,10 @@
 		\label{eq:trap}
 	\end{align}
 	This is exact when the path of $v$ is linear between its endpoints. For a smooth integrand, the single-interval (local) quadrature error is $O(t^3)$, so that over a fixed horizon partitioned into $n = T/t$ steps the accumulated (global) error is $O(t^2)$; for the CIR variance, whose paths are only H\"older continuous of order $\tfrac{1}{2}$, this classical Taylor estimate is heuristic rather than rigorous. More fundamentally, the trapezoidal rule replaces the random conditional law of $I_v$ given $(v_0, v_t)$ by a deterministic function of the endpoints, discarding its conditional variance and imposing an artificial deterministic dependence between $I_v$ and $v_t$. For large time steps, one can instead sample $I_v$ from its exact conditional distribution given $v_0$ and $v_t$ using the Bessel-bridge approach of Broadie and Kaya (2006), at the cost of additional computational complexity.
+	\vfill
+	\newpage
 	
+	\vfill
 	\section{Exact Simulation of the Variance Process} \label{sec:variance-process-sim}
 	
 	The variance process \eqref{eq:variance} is a Cox--Ingersoll--Ross (CIR) process whose transition density is available in closed form. Conditional on $v_0$, the scaled variable $c\cdot v_t$ follows a non-central chi-squared distribution:
@@ -141,7 +146,7 @@
 	
 	The Feller condition $2\kappa\theta \geq \eta^2$ (equivalently $d \geq 2$) ensures strict positivity of $v_t$ almost surely. When this condition is violated, the process can reach zero, but the non-central chi-squared sampler handles both regimes without modification.
 	
-	
+	\vfill
 	\section{Conditional Gaussian Representation of the Stochastic Integral} \label{sec:stochastic-integral}
 	
 	The remaining stochastic integral in \eqref{eq:log-price-update-solution} is conditionally Gaussian. By the It\^{o} isometry and the independence of $B_t$ from $W_t$, conditioning on the realised integrated variance gives:
@@ -156,7 +161,8 @@
 		\label{eq:condGauss2}
 	\end{align}
 	where $Z$ is sampled independently of $(v_0, v_t, W_t)$.
-	
+	\vfill
+	\newpage
 	
 	\section{Complete Simulation Algorithm} \label{sec:sim-algo}
 	
@@ -164,30 +170,33 @@
 	\eqref{eq:condGauss2}, one step from $t_i$ to $t_{i+1} = t_i + \Delta$ proceeds as
 	follows.
 	
-	\begin{enumerate}
-		\item \textbf{Draw} the next variance $v_{i+1}$ exactly from the non-central chi-squared law \eqref{eq:cir_dist}, setting $v_0 \leftarrow v_i$ and $t \leftarrow \Delta$:
-		\[
-		c\cdot v_{i+1} \Big| v_i \sim \chi^2(d, \lambda_i),
-		\qquad
-		c = \frac{4\kappa}{\eta^2(1-e^{-\kappa\Delta})}, \quad
-		\lambda_i = c e^{-\kappa\Delta} v_i.
-		\]
-		
-		\item \textbf{Approximate} the integrated variance via the trapezoidal rule:
-		\[
-		I_{v,i} \approx \frac{v_i + v_{i+1}}{2}\cdot\Delta.
-		\]
-		
-		\item \textbf{Draw} $Z_i \sim \mathcal{N}(0,1)$ independently of all other quantities.
-		
-		\item \textbf{Update} the log-price:
-		\[
-		X_{i+1} = X_i + r\Delta
-		+ \left(\frac{\rho\kappa}{\eta} - \frac{1}{2}\right)I_{v,i}
-		+ \frac{\rho}{\eta} \left(v_{i+1} - v_i - \kappa\theta\Delta\right)
-		+ \sqrt{1-\rho^2} \sqrt{I_{v,i}}\cdot Z_i.
-		\]
-	\end{enumerate}
+	\begin{algorithm}[H]
+		\caption{One step of the semi-analytical Heston scheme, from $t_i$ to $t_{i+1} = t_i + \Delta$.}
+		\label{alg:heston-step}
+		\begin{algorithmic}[1]
+			\REQUIRE current log-price $X_i$, current variance $v_i$, step size $\Delta$, parameters $r,\kappa,\theta,\eta,\rho$
+			\ENSURE next log-price $X_{i+1}$ and variance $v_{i+1}$
+			\STATE \textbf{Draw} the next variance $v_{i+1}$ exactly from the non-central chi-squared law \eqref{eq:cir_dist}, setting $v_0 \leftarrow v_i$ and $t \leftarrow \Delta$:
+			\[
+			c\cdot v_{i+1} \Big| v_i \sim \chi^2(d, \lambda_i),
+			\qquad
+			c = \frac{4\kappa}{\eta^2(1-e^{-\kappa\Delta})}, \quad
+			\lambda_i = c e^{-\kappa\Delta} v_i.
+			\]
+			\STATE \textbf{Approximate} the integrated variance via the trapezoidal rule:
+			\[
+			I_{v,i} \approx \frac{v_i + v_{i+1}}{2}\cdot\Delta.
+			\]
+			\STATE \textbf{Draw} $Z_i \sim \mathcal{N}(0,1)$ independently of all other quantities.
+			\STATE \textbf{Update} the log-price:
+			\[
+			X_{i+1} = X_i + r\Delta
+			+ \left(\frac{\rho\kappa}{\eta} - \frac{1}{2}\right)I_{v,i}
+			+ \frac{\rho}{\eta} \left(v_{i+1} - v_i - \kappa\theta\Delta\right)
+			+ \sqrt{1-\rho^2} \sqrt{I_{v,i}}\cdot Z_i.
+			\]
+		\end{algorithmic}
+	\end{algorithm}
 	
 	The spot price at each step is recovered as $S_{i+1} = \exp(X_{i+1})$. Because $v_t$ is drawn from its exact transition law, no discretization error is introduced in the variance process; the only approximation is the trapezoidal rule for $I_v$.
 	
