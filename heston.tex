@@ -3,6 +3,40 @@
 \usepackage{microtype}
 \usepackage{amsmath}
 \usepackage{parskip}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{listings}
+
+\captionsetup[listing]{position=top,skip=10pt}
+
+% Define subdued colors for academic styling
+\definecolor{background}{HTML}{F7F7F7} % Light gray background, almost white
+\definecolor{keyword}{HTML}{003366}    % Dark blue for keywords
+\definecolor{string}{HTML}{800000}     % Dark red for strings
+\definecolor{comment}{HTML}{666666}    % Medium gray for comments
+\definecolor{identifier}{HTML}{005500} % Dark green for identifiers
+\definecolor{plain}{HTML}{000000}      % Black text for normal content
+
+
+\lstset{
+	language=Python,
+	frame=none,
+	backgroundcolor=\color{background},
+	basicstyle=\ttfamily\color{plain}\scriptsize,
+	keywordstyle=\bfseries\color{keyword},
+	commentstyle=\itshape\color{comment},
+	stringstyle=\color{string},
+	identifierstyle=\color{identifier},
+	showstringspaces=false,
+	numbers=left,
+	numberstyle=\tiny\color{comment},
+	numbersep=5pt,
+	stepnumber=1,
+	tabsize=4,
+	breaklines=true,
+	breakatwhitespace=true,
+	captionpos=b
+}
 
 \title{Semi-analytical solution for Heston's stochastic volatility equations}
 \author{\tiny Radu Briciu}
@@ -154,5 +188,12 @@
 	\end{enumerate}
 	
 	The spot price at each step is recovered as $S_{i+1} = \exp(X_{i+1})$. Because $v_t$ is drawn from its exact transition law, no discretization error is introduced in the variance process; the only approximation is the trapezoidal rule for $I_v$.
+	
+	\section{Implementation}
+	
+	\lstinputlisting[
+		caption={Simple python implementation of Heston's Stochastic Volatility model},
+		label={lst:implementation}
+	]{src/heston.py}
 	
 \end{document}
