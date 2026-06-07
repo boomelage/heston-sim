@@ -1,0 +1,59 @@
+\documentclass[letterpaper,11pt]{article}
+\usepackage[margin=1.5in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{parskip}
+
+\title{Discretization of the Heston Functional}
+\author{\tiny Radu Briciu}
+\date{\today}
+
+\begin{document}
+	\pagenumbering{gobble}
+	\begin{titlepage}
+		\maketitle
+		\vfill
+		\begin{abstract}
+			In this paper, we explore a semi-analytical solution for the Heston (1993) Stochastic Differential Equations (SDEs) as proposed by professor Ioannis Kyriakou.
+		\end{abstract}
+		\vfill
+	\end{titlepage}
+	\pagenumbering{arabic}
+
+	
+	We begin with the classical Heston (1993) equations for stochastic volatility:
+	\begin{align}
+		dX_t &= \left( r - \frac{v_t}{2} \right) dt + \sqrt{v_t} \left( \rho dW_t + \sqrt{1 - \rho^2} dB_t \right) \label{eq:level} \\
+		dv_t &= \kappa (\theta - v_t) dt + \eta \sqrt{v_t} dW_t \label{eq:variance}
+	\end{align}
+	
+	Integrating the process allows for an approximate discretization via the trapezoidal property. Assuming we know the initial variance and spot price, we can simulate the process by integrating \eqref{eq:level} between time $0$ and $t$:
+	\[
+	\int_{0}^{t} dX_t = \int_{0}^{t} \left( r - \frac{v_s}{2} \right) ds + \int_{0}^{t} \sqrt{v_s} \left( \rho dW_s + \sqrt{1 - \rho^2} dB_s \right) .
+	\]
+	Distributing terms:
+	\begin{align}
+		X_t - X_0 = \int_{0}^{t} r ds - \int_{0}^{t} \frac{v_s}{2} ds + \rho \int_{0}^{t} \sqrt{v_s} dW_s + \sqrt{1-\rho^2} \int_{0}^{t} \sqrt{v_s} dB_s \label{eq:discX}
+	\end{align}
+	To further simplify the simulation, we can eliminate the $W_t$ Brownian motion by integrating \eqref{eq:variance} as we did for \eqref{eq:level}:
+	\[
+	\int_{0}^{t} dv_s = \kappa \theta \int_{0}^{t} ds - \kappa \int_{0}^{t} v_s ds + \eta \int_{0}^{t} \sqrt{v_s} dW_s
+	\]
+	\[
+	v_t - v_0 = \kappa \theta t - \kappa \int_{0}^{t} v_s ds + \eta \int_{0}^{t} \sqrt{v_s} dW_s.
+	\]
+	Rearranging terms:
+	\begin{align}
+		\int_{0}^{t} \sqrt{v_s} dW_s = \frac{1}{\eta} \left( v_t - v_0 - \kappa \theta t + \kappa \int_{0}^{t} v_s ds \right). \label{eq:intWs}
+	\end{align}
+	Substituting \eqref{eq:intWs} into \eqref{eq:discX}:
+	\[
+	X_t = X_0 + \int_{0}^{t} r ds - \int_{0}^{t} \frac{v_s}{2} ds + \frac{\rho}{\eta} \left( v_t - v_0 - \kappa \theta t + \kappa \int_{0}^{t} v_s ds \right) + \sqrt{1-\rho^2} \int_{0}^{t} \sqrt{v_s} dB_s.
+	\]
+	Solving to get:
+	\[
+	X_t = X_0 + r t - \frac{1}{2} \int_{0}^{t} v_s ds  + \frac{\rho}{\eta} \left( v_t - v_0 - \kappa \theta t \right) + \frac{\rho \kappa}{\eta} \int_{0}^{t} v_s ds + \sqrt{1-\rho^2} \int_{0}^{t} \sqrt{v_s} dB_s
+	\]
+	with $\int_{0}^{t} v_s ds | \mathcal{F}_{t,t+\delta} $ approximated as $\left( \varepsilon_1 \hat{v}_0 + \varepsilon_2 \hat{v}_{t} \right)t$ and $\int_{0}^{t} \sqrt{v_s} dB_s$ a scaled \emph{Brownian Motion}.
+	
+\end{document}
