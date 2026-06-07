@@ -4,7 +4,7 @@
 \usepackage{amsmath}
 \usepackage{parskip}
 
-\title{Semi-analytical solution for Heston's Stochastic Volatility equations}
+\title{Semi-analytical solution for Heston's stochastic volatility equations}
 \author{\tiny Radu Briciu}
 \date{\today}
 
@@ -14,13 +14,14 @@
 		\maketitle
 		\vfill
 		\begin{abstract}
-			In this paper, we explore a semi-analytical solution for the Heston (1993) Stochastic Differential Equations (SDEs) as proposed by professor Ioannis Kyriakou.
+			In this paper we explore a semi-analytical simulation scheme for the Heston (1993) stochastic volatility model, following the approach proposed by professor Ioannis Kyriakou. The derivation eliminates the correlated Brownian motion analytically, reducing the simulation to three components: the integrated variance $\int_0^t v_s ds$, the terminal variance $v_t$, and a stochastic integral against the independent Brownian motion. We provide an explicit trapezoidal approximation for the integrated variance, exact simulation of the CIR variance process via the non-central chi-squared distribution, and a conditional Gaussian representation for the remaining stochastic integral, culminating in a complete step-by-step simulation algorithm.
 		\end{abstract}
 		\vfill
 	\end{titlepage}
 	
 	\pagenumbering{arabic}
-
+	
+	\section*{Model Setup}
 	
 	We begin with the classical Heston (1993) equations for stochastic volatility:
 	\begin{align}
@@ -28,7 +29,12 @@
 		dv_t &= \kappa (\theta - v_t) dt + \eta \sqrt{v_t} dW_t \label{eq:variance}
 	\end{align}
 	
-	Integrating the process allows for an approximate discretization via the trapezoidal property. Assuming we know the initial variance and spot price, we can simulate the process by integrating \eqref{eq:level} between time $0$ and $t$:
+	where $r$ is the risk-free rate; $\rho \in (-1,1)$ is the correlation between the two independent standard Brownian motions $W_t$ and $B_t$; and $\kappa > 0$, $\theta > 0$, $\eta > 0$ are the mean-reversion speed, long-run variance, and volatility-of-variance, respectively. 
+	
+	\section*{Semi-Analytical Log-Price Update}
+	
+	Integrating \eqref{eq:level} from $0$ to $t$ and distributing terms gives:
+	Assuming we know the initial variance and spot price, we can simulate the process by integrating \eqref{eq:level} between time $0$ and $t$:
 	\[
 	\int_{0}^{t} dX_t = \int_{0}^{t} \left( r - \frac{v_s}{2} \right) ds + \int_{0}^{t} \sqrt{v_s} \left( \rho dW_s + \sqrt{1 - \rho^2} dB_s \right) .
 	\]
@@ -51,10 +57,115 @@
 	\[
 	X_t = X_0 + \int_{0}^{t} r ds - \int_{0}^{t} \frac{v_s}{2} ds + \frac{\rho}{\eta} \left( v_t - v_0 - \kappa \theta t + \kappa \int_{0}^{t} v_s ds \right) + \sqrt{1-\rho^2} \int_{0}^{t} \sqrt{v_s} dB_s.
 	\]
-	Solving to get:
+	Solving to get: \\
 	\[
-	X_t = X_0 + r t - \frac{1}{2} \int_{0}^{t} v_s ds  + \frac{\rho}{\eta} \left( v_t - v_0 - \kappa \theta t \right) + \frac{\rho \kappa}{\eta} \int_{0}^{t} v_s ds + \sqrt{1-\rho^2} \int_{0}^{t} \sqrt{v_s} dB_s
+	X_t = X_0 + rt - \frac{1}{2} \int_{0}^{t} v_s ds  + \frac{\rho}{\eta} \left( v_t - v_0 - \kappa \theta t \right) + \frac{\rho \kappa}{\eta} \int_{0}^{t} v_s ds + \sqrt{1-\rho^2} \int_{0}^{t} \sqrt{v_s} dB_s
 	\]
-	with $\int_{0}^{t} v_s ds | \mathcal{F}_{t,t+\delta} $ approximated as $\left( \varepsilon_1 \hat{v}_0 + \varepsilon_2 \hat{v}_{t} \right)t$ and $\int_{0}^{t} \sqrt{v_s} dB_s$ a scaled \emph{Brownian Motion}.
+	\begin{align}	
+		\boxed{
+			X_t = X_0 + rt + \left( \frac{\rho \kappa}{\eta} - \frac{1}{2} \right) I_v + \frac{\rho}{\eta} \left( v_t - v_0 - \kappa \theta t \right) + \sqrt{1 - \rho^2} \int_{0}^{t} \sqrt{v_s} d B_s
+		} \label{eq:log-price-update-solution}
+	\end{align}
+	where we define the integrated variance:
+	\[
+		I_v := \int_{0}^{t} v_s ds
+	\]
+	
+	
+%	with $\int_{0}^{t} v_s ds | \mathcal{F}_{t,t+\delta} $ approximated as $\left( \varepsilon_1 \hat{v}_0 + \varepsilon_2 \hat{v}_{t} \right)t$ and $\int_{0}^{t} \sqrt{v_s} dB_s$ a scaled \emph{Brownian Motion}.
+
+	Simulating \eqref{eq:log-price-update-solution} requires three components: an approximation for $I_v$, a draw for the terminal variance $v_t$, and a sample from the stochastic integral against $B_t$. Each is addressed in turn.
+	
+	
+	\section*{Trapezoidal Approximation of the Integrated Variance}
+	
+	Setting $\varepsilon_1 = \varepsilon_2 = \tfrac{1}{2}$, the trapezoidal rule gives:
+	\begin{align}
+		I_v = \int_{0}^{t} v_s ds \approx \frac{v_0 + v_t}{2}\cdot t.
+		\label{eq:trap}
+	\end{align}
+	This is exact when the path of $v$ is linear between its endpoints and introduces a discretization error of order $O(t^2)$. For large time steps, one can instead sample $I_v$ from its exact conditional distribution given $v_0$ and $v_t$ using the Bessel-bridge approach of Broadie and Kaya (2006), at the cost of additional computational complexity.
+	
+	
+	\section*{Exact Simulation of the Variance Process}
+	
+	The variance process \eqref{eq:variance} is a Cox--Ingersoll--Ross (CIR) process
+	whose transition density is available in closed form. Conditional on $v_0$, the
+	scaled variable $c\cdot v_t$ follows a non-central chi-squared distribution:
+	\begin{align}
+		c\cdot v_t \Big| v_0 \sim \chi^2(d, \lambda),
+		\label{eq:cir_dist}
+	\end{align}
+	with
+	\begin{align*}
+		c      &= \frac{4\kappa}{\eta^2 \left(1 - e^{-\kappa t}\right)}, \qquad
+		d       = \frac{4\kappa\theta}{\eta^2}, \qquad
+		\lambda = c e^{-\kappa t} v_0,
+	\end{align*}
+	where $d$ is the degrees of freedom and $\lambda$ is the non-centrality parameter.
+	Drawing $v_t$ from \eqref{eq:cir_dist} yields a bias-free sample from the exact CIR
+	transition law for any step size $t$.
+	
+	The Feller condition $2\kappa\theta \geq \eta^2$ (equivalently $d \geq 2$) ensures
+	strict positivity of $v_t$ almost surely. When this condition is violated, the
+	process can reach zero, but the non-central chi-squared sampler handles both regimes
+	without modification.
+	
+	
+	\section*{Conditional Gaussian Representation of the Stochastic Integral}
+	
+	The remaining stochastic integral in \eqref{eq:log-price-update-solution} is conditionally Gaussian. By the
+	It\^{o} isometry and the independence of $B_t$ from $W_t$, conditioning on the
+	realised integrated variance gives:
+	\begin{align}
+		\int_{0}^{t}\sqrt{v_s} dB_s \Big| I_v \sim \mathcal{N}(0, I_v).
+		\label{eq:condGauss}
+	\end{align}
+	We can therefore write:
+	\begin{align}
+		\int_{0}^{t}\sqrt{v_s} dB_s = \sqrt{I_v}\cdot Z,
+		\qquad Z\sim\mathcal{N}(0,1),
+		\label{eq:condGauss2}
+	\end{align}
+	where $Z$ is sampled independently of $(v_0, v_t, W_t)$.
+	
+	
+	\section*{Complete Simulation Algorithm}
+	
+	Combining \eqref{eq:log-price-update-solution}, \eqref{eq:trap}, \eqref{eq:cir_dist}, and
+	\eqref{eq:condGauss2}, one step from $t_i$ to $t_{i+1} = t_i + \Delta$ proceeds as
+	follows.
+	
+	\begin{enumerate}
+		\item \textbf{Draw} the next variance $v_{i+1}$ exactly from the non-central
+		chi-squared law \eqref{eq:cir_dist}, setting $v_0 \leftarrow v_i$ and
+		$t \leftarrow \Delta$:
+		\[
+		c\cdot v_{i+1} \Big| v_i \sim \chi^2(d, \lambda_i),
+		\qquad
+		c = \frac{4\kappa}{\eta^2(1-e^{-\kappa\Delta})}, \quad
+		\lambda_i = c e^{-\kappa\Delta} v_i.
+		\]
+		
+		\item \textbf{Approximate} the integrated variance via the trapezoidal rule:
+		\[
+		I_{v,i} \approx \frac{v_i + v_{i+1}}{2}\cdot\Delta.
+		\]
+		
+		\item \textbf{Draw} $Z_i \sim \mathcal{N}(0,1)$ independently of all other
+		quantities.
+		
+		\item \textbf{Update} the log-price:
+		\[
+		X_{i+1} = X_i + r\Delta
+		+ \left(\frac{\rho\kappa}{\eta} - \frac{1}{2}\right)I_{v,i}
+		+ \frac{\rho}{\eta} \left(v_{i+1} - v_i - \kappa\theta\Delta\right)
+		+ \sqrt{1-\rho^2} \sqrt{I_{v,i}}\cdot Z_i.
+		\]
+	\end{enumerate}
+	
+	The spot price at each step is recovered as $S_{i+1} = \exp(X_{i+1})$. Because $v_t$
+	is drawn from its exact transition law, no discretization error is introduced in the
+	variance process; the only approximation is the trapezoidal rule for $I_v$.
 	
 \end{document}
