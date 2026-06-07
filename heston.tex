@@ -1,4 +1,4 @@
-\documentclass[letterpaper,11pt]{article}
+\documentclass[a4paper,11pt]{article}
 \usepackage[margin=1.5in]{geometry}
 \usepackage{microtype}
 \usepackage{amsmath}
@@ -77,8 +77,12 @@
 	Simulating \eqref{eq:log-price-update-solution} requires three components: an approximation for $I_v$, a draw for the terminal variance $v_t$, and a sample from the stochastic integral against $B_t$. Each is addressed in turn.
 	
 	\section{Trapezoidal Approximation of the Integrated Variance} \label{sec:trap-approx}
-	
-	Setting $\varepsilon_1 = \varepsilon_2 = \tfrac{1}{2}$, the trapezoidal rule gives:
+
+	The trapezoidal rule approximates the definite integral of a function over an interval by the area of the trapezoid whose parallel sides are the integrand evaluated at the two endpoints. For a generic integrand $f$ on $[0, t]$, this reads
+	\[
+		\int_{0}^{t} f(s)\, ds \approx \left( \varepsilon_1 f(0) + \varepsilon_2 f(t) \right) t,
+	\]
+	where the non-negative weights $\varepsilon_1$ and $\varepsilon_2$ satisfy $\varepsilon_1 + \varepsilon_2 = 1$ and apportion the interval length $t$ between the two endpoint evaluations. Applying this to the integrated variance with $f(s) = v_s$ and setting $\varepsilon_1 = \varepsilon_2 = \tfrac{1}{2}$, the trapezoidal rule gives:
 	\begin{align}
 		I_v = \int_{0}^{t} v_s ds \approx \frac{v_0 + v_t}{2}\cdot t.
 		\label{eq:trap}
