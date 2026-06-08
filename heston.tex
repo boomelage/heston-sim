@@ -20,7 +20,6 @@
 \definecolor{identifier}{HTML}{005500} % Dark green for identifiers
 \definecolor{plain}{HTML}{000000}      % Black text for normal content
 
-
 \lstset{
 	language=Python,
 	frame=none,
@@ -106,9 +105,6 @@
 	\[
 		I_v := \int_{0}^{t} v_s ds
 	\]
-	
-	
-%	with $\int_{0}^{t} v_s ds | \mathcal{F}_{t,t+\delta} $ approximated as $\left( \varepsilon_1 \hat{v}_0 + \varepsilon_2 \hat{v}_{t} \right)t$ and $\int_{0}^{t} \sqrt{v_s} dB_s$ a scaled \emph{Brownian Motion}.
 
 	Simulating \eqref{eq:log-price-update-solution} requires three components: an approximation for $I_v$, a draw for the terminal variance $v_t$, and a sample from the stochastic integral against $B_t$. Each is addressed in turn.
 	
@@ -149,7 +145,7 @@
 	\vfill
 	\section*{Conditional Gaussian Representation of the Stochastic Integral} \label{sec:stochastic-integral}
 	
-	The remaining stochastic integral in \eqref{eq:log-price-update-solution} is conditionally Gaussian. By the It\^{o} isometry and the independence of $B_t$ from $W_t$, conditioning on the realised integrated variance gives:
+	The remaining stochastic integral in \eqref{eq:log-price-update-solution} is conditionally Gaussian. Since the variance process is driven by $W_t$ alone, conditioning on the path of $v$ renders the integrand $\sqrt{v_s}$ deterministic; as $B_t$ is independent of $W_t$, the integral is then a Wiener integral of a deterministic function, hence Gaussian with mean zero and variance $\int_0^t v_s\,ds = I_v$. This conditional law depends on the path only through $I_v$, so conditioning on $I_v$ alone gives:
 	\begin{align}
 		\int_{0}^{t}\sqrt{v_s} dB_s \Big| I_v \sim \mathcal{N}(0, I_v).
 		\label{eq:condGauss}
