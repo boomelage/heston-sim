@@ -41,7 +41,7 @@
 	captionpos=b
 }
 
-\title{Semi-analytical solution for Heston's stochastic volatility equations}
+\title{Semi-analytical solution for Heston's stochastic volatility equations with Python implementation}
 \author{\tiny Radu Briciu}
 \date{\today}
 
@@ -193,7 +193,7 @@
 			X_{i+1} = X_i + r\Delta
 			+ \left(\frac{\rho\kappa}{\eta} - \frac{1}{2}\right)I_{v,i}
 			+ \frac{\rho}{\eta} \left(v_{i+1} - v_i - \kappa\theta\Delta\right)
-			+ \sqrt{1-\rho^2} \sqrt{I_{v,i}}\cdot Z_i.
+			+ \sqrt{1-\rho^2} \sqrt{I_{v,i}} \, Z_i.
 			\]
 		\end{algorithmic}
 	\end{algorithm}
