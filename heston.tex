@@ -69,7 +69,7 @@
 	
 	\pagenumbering{arabic}
 	
-	\section*{Model Setup} \label{sec:model-setup}
+	\section{Model Setup} \label{sec:model-setup}
 	
 	We begin with the classical Heston \parencite{heston1993} equations for stochastic volatility:
 	\begin{align}
@@ -79,7 +79,7 @@
 	
 	where $r$ is the risk-free rate; $W_t$ and $B_t$ are independent standard Brownian motions; $\rho \in (-1,1)$ is the correlation between the variance driver $W_t$ and the asset's effective driver $\rho W_t + \sqrt{1-\rho^2} B_t$; and $\kappa > 0$, $\theta > 0$, $\eta > 0$ are the mean-reversion speed, long-run variance, and volatility-of-variance, respectively.
 	
-	\section*{Semi-Analytical Log-Price Update} \label{sec:log-price-update}
+	\section{Semi-Analytical Log-Price Update} \label{sec:log-price-update}
 	
 	Assuming we know the initial variance and spot price, we can simulate the process by integrating \eqref{eq:level} between time $0$ and $t$:
 	\[
@@ -121,7 +121,7 @@
 	Simulating \eqref{eq:log-price-update-solution} requires three components: an approximation for $I_v$, a draw for the terminal variance $v_t$, and a sample from the stochastic integral against $B_t$. Each is addressed in turn.
 	
 	\vfill
-	\section*{Trapezoidal Approximation of the Integrated Variance} \label{sec:trap-approx}
+	\section{Trapezoidal Approximation of the Integrated Variance} \label{sec:trap-approx}
 
 	The trapezoidal rule approximates the definite integral of a function over an interval by the area of the trapezoid whose parallel sides are the integrand evaluated at the two endpoints. For a generic integrand $f$ on $[0, t]$, this reads
 	\[
@@ -132,12 +132,13 @@
 		I_v = \int_{0}^{t} v_s ds \approx \frac{v_0 + v_t}{2} \, t.
 		\label{eq:trap}
 	\end{align}
-	This is exact when the path of $v$ is linear between its endpoints. For a smooth integrand, the single-interval (local) quadrature error is $O(t^3)$, so that over a fixed horizon partitioned into $n = T/t$ steps the accumulated (global) error is $O(t^2)$; for the CIR variance, whose paths are only H\"older continuous of order $\tfrac{1}{2}$, this classical Taylor estimate is heuristic rather than rigorous. More fundamentally, the trapezoidal rule replaces the random conditional law of $I_v$ given $(v_0, v_t)$ by a deterministic function of the endpoints, discarding its conditional variance and imposing an artificial deterministic dependence between $I_v$ and $v_t$; the resulting scheme is therefore biased in the price, in the sense analysed by \textcite{lordkoekkoekvandijk2010}. For large time steps, one can instead sample $I_v$ from its exact conditional distribution given $v_0$ and $v_t$ using the Bessel-bridge approach of \textcite{broadiekaya2006}, or the almost-exact alternative of \textcite{smith2007}, at the cost of additional computational complexity.
+	This is exact when the path of $v$ is linear between its endpoints. For a smooth integrand, the single-interval (local) quadrature error is $O(t^3)$, so that over a fixed horizon partitioned into $n = T/t$ steps the accumulated (global) error is $O(t^2)$; for the CIR variance, whose paths are only H\"older continuous of order $\tfrac{1}{2}$, this classical Taylor estimate is heuristic rather than rigorous. More fundamentally, the trapezoidal rule replaces the random conditional law of $I_v$ given $(v_0, v_t)$ by a deterministic function of the endpoints, discarding its conditional variance and imposing an artificial deterministic dependence between $I_v$ and $v_t$; the resulting scheme is therefore biased in the price, in the sense analysed by \textcite{lordkoekkoekvandijk2010}. For large time steps, one can instead sample $I_v$ from its exact conditional distribution given $v_0$ and $v_t$ using the Bessel-bridge approach of \textcite{broadiekaya2006}.
+	%, or the almost-exact alternative of \textcite{smith2007}, at the cost of additional computational complexity.
 	\vfill
 	\newpage
 	
 	\vfill
-	\section*{Exact Simulation of the Variance Process} \label{sec:variance-process-sim}
+	\section{Exact Simulation of the Variance Process} \label{sec:variance-process-sim}
 	
 	The variance process \eqref{eq:variance} is a Cox--Ingersoll--Ross (CIR) process \parencite{cir1985} whose transition density is available in closed form. Conditional on $v_0$, the scaled variable $c\cdot v_t$ follows a non-central chi-squared distribution:
 	\begin{align}
@@ -155,7 +156,7 @@
 	The Feller condition $2\kappa\theta \geq \eta^2$ (equivalently $d \geq 2$) ensures strict positivity of $v_t$ almost surely. When this condition is violated, the process can reach zero, but the non-central chi-squared sampler handles both regimes without modification.
 	
 	\vfill
-	\section*{Conditional Gaussian Representation of the Stochastic Integral} \label{sec:stochastic-integral}
+	\section{Conditional Gaussian Representation of the Stochastic Integral} \label{sec:stochastic-integral}
 	
 	The remaining stochastic integral in \eqref{eq:log-price-update-solution} is conditionally Gaussian. Since the variance process is driven by $W_t$ alone, conditioning on the path of $v$ renders the integrand $\sqrt{v_s}$ deterministic; as $B_t$ is independent of $W_t$, the integral is then a Wiener integral of a deterministic function, hence Gaussian with mean zero and variance $\int_0^t v_s\,ds = I_v$. This conditional law depends on the path only through $I_v$, so conditioning on $I_v$ alone gives:
 	\begin{align}
@@ -172,7 +173,7 @@
 	\vfill
 	\newpage
 	
-	\section*{Complete Simulation Algorithm} \label{sec:sim-algo}
+	\section{Complete Simulation Algorithm} \label{sec:sim-algo}
 
 	\begingroup
 	\setlength{\abovedisplayskip}{3pt}
@@ -193,6 +194,7 @@
 			\setlength{\belowdisplayskip}{2pt}
 			\setlength{\abovedisplayshortskip}{0pt}
 			\setlength{\belowdisplayshortskip}{0pt}
+			
 			\REQUIRE current log-price $X_i$, current variance $v_i$, step size $\Delta$, parameters $r,\kappa,\theta,\eta,\rho$
 			\ENSURE next log-price $X_{i+1}$ and variance $v_{i+1}$
 			\STATE \textbf{Draw} the next variance $v_{i+1}$ exactly from the non-central chi-squared law \eqref{eq:cir_dist}, setting $v_0 \leftarrow v_i$ and $t \leftarrow \Delta$:
@@ -226,13 +228,12 @@
 	\vfill
 		
 	\newpage
-	\section*{Implementation}
+	\appendix
+	\section{Implementation}
 	
 	\lstinputlisting[
 		caption={Simple python implementation of Heston's Stochastic Volatility model},
 		label={lst:implementation}
 	]{src/heston.py}
-
-	
 
 \end{document}
