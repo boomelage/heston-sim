@@ -1,6 +1,6 @@
 # Semi-Analytical Simulation of the Heston Stochastic Volatility Model
 
-A semi-analytical Monte Carlo scheme for the [Heston (1993)](https://doi.org/10.1093/rfs/6.2.327) stochastic volatility model, together with a compact, Python implementation. The accompanying paper ([`heston.tex`](heston.tex) / [`heston.pdf`](heston.pdf)) derives the scheme from first principles; the code in [`src/`](src/) implements it in ~40 lines of NumPy.
+A semi-analytical simulation scheme for the [Heston (1993)](https://doi.org/10.1093/rfs/6.2.327) stochastic volatility model, together with a compact, Python implementation. The accompanying paper ([`heston.tex`](heston.tex) / [`heston.pdf`](heston.pdf)) derives the scheme from first principles; the code in [`src/`](src/) implements it in ~40 lines of NumPy.
 
 > **Author:** Radu Briciu
 > **Method:** Exact simulation of [Broadie & Kaya (2006)](https://doi.org/10.1287/opre.1050.0247) with the integrated variance handled by the weighted-endpoint (trapezoidal) approximation of [Andersen (2008)](https://doi.org/10.21314/JCF.2008.189), as presented in the lectures of Prof. Ioannis Kyriakou.
