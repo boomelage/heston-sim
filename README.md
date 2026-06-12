@@ -21,7 +21,7 @@ The naive Euler discretization of the Heston model suffers from two well-known p
 ## What the paper accomplishes
 
 - Derives a closed-form log-price update by integrating the Heston SDEs and substituting out the variance-driving Brownian motion $W_t$.
-- Reduces simulation to **three components**: the integrated variance $I_v = \int_0^t v_s\,ds$, the terminal variance $v_t$, and a stochastic integral against the *independent* Brownian motion $B_t$.
+- Reduces simulation to **three components**: the integrated variance $I_v = \int_0^t v_sds$, the terminal variance $v_t$, and a stochastic integral against the *independent* Brownian motion $B_t$.
 - Provides an explicit **trapezoidal approximation** for $I_v$ and discusses its error and bias.
 - Establishes the **exact CIR variance sampler** via the non-central chi-squared distribution.
 - Shows the remaining stochastic integral is **conditionally Gaussian** given $I_v$.
@@ -34,11 +34,11 @@ The naive Euler discretization of the Heston model suffers from two well-known p
 The classical Heston equations for the log-price $X_t = \log S_t$ and the instantaneous variance $v_t$:
 
 $$
-dX_t = \left( r - \frac{v_t}{2} \right) dt + \sqrt{v_t}\left( \rho\, dW_t + \sqrt{1-\rho^2}\, dB_t \right)
+dX_t = \left( r - \frac{v_t}{2} \right) dt + \sqrt{v_t}\left( \rho dW_t + \sqrt{1-\rho^2} dB_t \right)
 $$
 
 $$
-dv_t = \kappa(\theta - v_t)\, dt + \eta \sqrt{v_t}\, dW_t
+dv_t = \kappa(\theta - v_t) dt + \eta \sqrt{v_t} dW_t
 $$
 
 where $r$ is the risk-free rate; $W_t$ and $B_t$ are **independent** standard Brownian motions; $\rho \in (-1,1)$ is the correlation; and $\kappa > 0$, $\theta > 0$, $\eta > 0$ are the mean-reversion speed, long-run variance, and volatility-of-variance.
@@ -52,21 +52,21 @@ where $r$ is the risk-free rate; $W_t$ and $B_t$ are **independent** standard Br
 Integrating the variance SDE lets us solve for the correlated stochastic integral analytically:
 
 $$
-\int_0^t \sqrt{v_s}\, dW_s = \frac{1}{\eta}\left( v_t - v_0 - \kappa\theta t + \kappa \int_0^t v_s\, ds \right).
+\int_0^t \sqrt{v_s} dW_s = \frac{1}{\eta}\left( v_t - v_0 - \kappa\theta t + \kappa \int_0^t v_s ds \right).
 $$
 
 Substituting this into the integrated price equation eliminates $W_t$ entirely and yields the central result of the paper:
 
 $$
 \boxed{\;
-X_t = X_0 + rt + \left( \frac{\rho\kappa}{\eta} - \frac{1}{2} \right) I_v + \frac{\rho}{\eta}\left( v_t - v_0 - \kappa\theta t \right) + \sqrt{1-\rho^2} \int_0^t \sqrt{v_s}\, dB_s
+X_t = X_0 + rt + \left( \frac{\rho\kappa}{\eta} - \frac{1}{2} \right) I_v + \frac{\rho}{\eta}\left( v_t - v_0 - \kappa\theta t \right) + \sqrt{1-\rho^2} \int_0^t \sqrt{v_s} dB_s
 \;}
 $$
 
 with the **integrated variance**
 
 $$
-I_v := \int_0^t v_s\, ds.
+I_v := \int_0^t v_s ds.
 $$
 
 Simulating this requires only three ingredients: an approximation for $I_v$, a draw of $v_t$, and a sample of the $B_t$ integral.
@@ -76,7 +76,7 @@ Simulating this requires only three ingredients: an approximation for $I_v$, a d
 The integrated variance is approximated by the weighted-endpoint (trapezoidal) rule with equal weights:
 
 $$
-I_v = \int_0^t v_s\, ds \approx \frac{v_0 + v_t}{2}\, t.
+I_v = \int_0^t v_s ds \approx \frac{v_0 + v_t}{2} t.
 $$
 
 This is exact when $v$ is linear between endpoints. The local quadrature error is $O(t^3)$ and the accumulated global error $O(t^2)$ (heuristic for the only-Hölder-$\tfrac12$ CIR paths). It replaces the random conditional law of $I_v$ given $(v_0, v_t)$ by a deterministic function of the endpoints — the **single controlled approximation** and the only source of price bias in the scheme. For large steps, $I_v$ can instead be sampled exactly via the Bessel-bridge approach of Broadie & Kaya.
@@ -86,13 +86,13 @@ This is exact when $v$ is linear between endpoints. The local quadrature error i
 The variance is a [Cox–Ingersoll–Ross (1985)](https://doi.org/10.2307/1911242) process with a known transition law. Conditional on $v_0$, the scaled terminal variance is non-central chi-squared:
 
 $$
-c \cdot v_t \,\big|\, v_0 \sim \chi^2(d, \lambda),
+c \cdot v_t \big| v_0 \sim \chi^2(d, \lambda),
 $$
 
 $$
 c = \frac{4\kappa}{\eta^2\left(1 - e^{-\kappa t}\right)}, \qquad
 d = \frac{4\kappa\theta}{\eta^2}, \qquad
-\lambda = c\, e^{-\kappa t} v_0,
+\lambda = c e^{-\kappa t} v_0,
 $$
 
 where $d$ is the degrees of freedom and $\lambda$ the non-centrality parameter. This draw is **bias-free at any step size**. The Feller condition $2\kappa\theta \ge \eta^2$ (i.e. $d \ge 2$) guarantees $v_t > 0$ a.s., but the sampler handles both regimes without modification.
@@ -102,9 +102,9 @@ where $d$ is the degrees of freedom and $\lambda$ the non-centrality parameter. 
 Because the variance is driven by $W_t$ alone and $B_t$ is independent, conditioning on the variance path makes the integrand deterministic. The remaining integral is then a mean-zero Gaussian whose law depends on the path only through $I_v$:
 
 $$
-\int_0^t \sqrt{v_s}\, dB_s \,\Big|\, I_v \sim \mathcal{N}(0, I_v)
+\int_0^t \sqrt{v_s} dB_s \Big| I_v \sim \mathcal{N}(0, I_v)
 \qquad\Longrightarrow\qquad
-\int_0^t \sqrt{v_s}\, dB_s = \sqrt{I_v}\, Z, \quad Z \sim \mathcal{N}(0,1).
+\int_0^t \sqrt{v_s} dB_s = \sqrt{I_v} Z, \quad Z \sim \mathcal{N}(0,1).
 $$
 
 ---
@@ -116,15 +116,15 @@ One step from $t_i$ to $t_{i+1} = t_i + \Delta$:
 1. **Draw** the next variance exactly:
 
 $$
-c \cdot v_{i+1} \,\big|\, v_i \sim \chi^2(d, \lambda_i), \qquad
+c \cdot v_{i+1} \big| v_i \sim \chi^2(d, \lambda_i), \qquad
 c = \frac{4\kappa}{\eta^2(1 - e^{-\kappa\Delta})}, \quad
-\lambda_i = c\, e^{-\kappa\Delta} v_i.
+\lambda_i = c e^{-\kappa\Delta} v_i.
 $$
 
 2. **Approximate** the integrated variance:
 
 $$
-I_{v,i} \approx \frac{v_i + v_{i+1}}{2}\, \Delta.
+I_{v,i} \approx \frac{v_i + v_{i+1}}{2} \Delta.
 $$
 
 3. **Draw** $Z_i \sim \mathcal{N}(0,1)$, independent of everything else.
@@ -132,7 +132,7 @@ $$
 4. **Update** the log-price:
 
 $$
-X_{i+1} = X_i + r\Delta + \left( \frac{\rho\kappa}{\eta} - \frac{1}{2} \right) I_{v,i} + \frac{\rho}{\eta}\left( v_{i+1} - v_i - \kappa\theta\Delta \right) + \sqrt{1-\rho^2}\,\sqrt{I_{v,i}}\, Z_i.
+X_{i+1} = X_i + r\Delta + \left( \frac{\rho\kappa}{\eta} - \frac{1}{2} \right) I_{v,i} + \frac{\rho}{\eta}\left( v_{i+1} - v_i - \kappa\theta\Delta \right) + \sqrt{1-\rho^2}\sqrt{I_{v,i}} Z_i.
 $$
 
 The spot price is recovered as $S_{i+1} = \exp(X_{i+1})$.
